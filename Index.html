@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Datenbank - Mit Episoden</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Arial', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; min-height: 100vh; }
+        .header { background: rgba(0, 0, 0, 0.8); padding: 20px; text-align: center; position: fixed; width: 100%; top: 0; z-index: 1000; }
+        .search-bar { width: 90%; max-width: 500px; padding: 12px; border: none; border-radius: 25px; font-size: 16px; margin-top: 10px; }
+        .admin-btn { background: #ff6b6b; color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; margin-top: 10px; font-weight: bold; }
+        .logout-btn { background: #747d8c; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; margin-left: 10px; font-size: 12px; }
+        .container { margin-top: 160px; padding: 20px; }
+        .anime-card { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .anime-header { display: flex; gap: 15px; margin-bottom: 15px; }
+        .anime-image { width: 100px; height: 140px; border-radius: 10px; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.3); }
+        .anime-info { flex: 1; }
+        .anime-title { font-size: 20px; font-weight: bold; margin-bottom: 10px; color: #ff6b6b; }
+        .episodes-section { margin-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.3); padding-top: 15px; }
+        .episodes-list { display: none; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+        .episode-card { background: rgba(255, 255, 255, 0.1); padding: 10px; border-radius: 8px; font-size: 12px; }
+        .login-panel, .admin-panel { background: rgba(0, 0, 0, 0.9); padding: 30px; border-radius: 15px; margin: 20px auto; max-width: 500px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎌 Anime Datenbank - Mit Episoden
+            <span id="adminStatus" style="font-size: 14px; color: #ff6b6b;"></span>
+            <button class="logout-btn" onclick="logout()" style="display: none;" id="logoutBtn">🚪 Logout</button>
+        </h1>
+        <input type="text" class="search-bar" placeholder="Anime suchen...">
+        <button class="admin-btn" onclick="showLogin()" id="loginBtn">🔑 Admin Login</button>
+    </div>
+    
+    <div class="container">
+        <div class="login-panel" id="loginPanel">
+            <h2>🔐 Admin Login</h2>
+            <form class="admin-form" id="loginForm">
+                <div class="form-group">
+                    <label for="password">Passwort:</label>
+                    <input type="password" id="password" placeholder="Gib das Admin-Passwort ein" required>
+                </div>
+                <button type="submit" class="submit-btn">✅ Einloggen</button>
+            </form>
+        </div>
+        
+        <div class="admin-panel" id="adminPanel">
+            <h2>➕ Neuen Anime hinzufügen</h2>
+            <form class="admin-form" id="animeForm">
+                <div class="form-group"><label for="animeTitle">Anime Titel:</label><input type="text" id="animeTitle" required></div>
+                <div class="form-group"><label for="animeImage">Bild URL:</label><input type="url" id="animeImage" placeholder="https://..."></div>
+                <div class="form-group"><label for="mangaka">Mangaka:</label><input type="text" id="mangaka" required></div>
+                <div class="form-group"><label for="year">Erscheinungsjahr:</label><input type="number" id="year" min="1900" max="2030" required></div>
+                <div class="form-group"><label for="genre">Genre:</label><input type="text" id="genre" placeholder="Action, Fantasy, Romance" required></div>
+                <div class="form-group"><label for="description">Beschreibung:</label><textarea id="description" required></textarea></div>
+                <div class="form-group"><label for="rating">Bewertung (1-10):</label><input type="number" id="rating" min="1" max="10" step="0.1" required></div>
+                <button type="submit" class="submit-btn">✨ Anime hinzufügen</button>
+            </form>
+        </div>
+        
+        <div id="animeList"></div>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = "anime123";
+        let isLoggedIn = false;
+        let animeList = [];
+
+        // Login-Funktionen
+        function showLogin() { document.getElementById('loginPanel').style.display = 'block'; document.getElementById('adminPanel').style.display = 'none'; }
+        function hideLogin() { document.getElementById('loginPanel').style.display = 'none'; }
+        function login() {
+            const password = document.getElementById('password').value;
+            if (password === ADMIN_PASSWORD) {
+                isLoggedIn = true;
+                document.getElementById('adminStatus').textContent = '(Eingeloggt)';
+                document.getElementById('logoutBtn').style.display = 'inline-block';
+                document.getElementById('loginBtn').style.display = 'none';
+                hideLogin();
+                document.querySelector('.admin-btn').onclick = showAdminPanel;
+                document.querySelector('.admin-btn').textContent = '🎮 Admin Panel';
+                alert('✅ Erfolgreich als Admin eingeloggt!');
+            } else {
+                alert('❌ Falsches Passwort!');
+                document.getElementById('password').value = '';
+            }
+        }
+        function logout() {
+            isLoggedIn = false;
+            document.getElementById('adminStatus').textContent = '';
+            document.getElementById('logoutBtn').style.display = 'none';
+            document.getElementById('loginBtn').style.display = 'inline-block';
+            document.getElementById('adminPanel').style.display = 'none';
+            document.querySelector('.admin-btn').onclick = showLogin;
+            document.querySelector('.admin-btn').textContent = '🔑 Admin Login';
+            alert('🚪 Erfolgreich ausgeloggt!');
+        }
+        function showAdminPanel() { document.getElementById('adminPanel').style.display = 'block'; document.getElementById('loginPanel').style.display = 'none'; }
+
+        // Event Listener
+        document.getElementById('loginForm').addEventListener('submit', function(e) { e.preventDefault(); login(); });
+        document.getElementById('animeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!isLoggedIn) { alert('❌ Bitte erst einloggen!'); showLogin(); return; }
+            const newAnime = {
+                title: document.getElementById('animeTitle').value,
+                image: document.getElementById('animeImage').value || 'https://via.placeholder.com/100x140/667eea/ffffff?text=ANIME',
+                mangaka: document.getElementById('mangaka').value,
+                year: parseInt(document.getElementById('year').value),
+                genre: document.getElementById('genre').value,
+                description: document.getElementById('description').value,
+                rating: parseFloat(document.getElementById('rating').value),
+                episodes: []
+            };
+            animeList.push(newAnime);
+            renderAnimeList();
+            this.reset();
+            alert('✅ Anime erfolgreich hinzufügt!');
+        });
+
+        // Episoden-Funktionen
+        function toggleEpisodes(animeIndex) {
+            const episodesList = document.getElementById(`episodes-${animeIndex}`);
+            const button = document.querySelector(`[onclick="toggleEpisodes(${animeIndex})"]`);
+            if (episodesList.style.display === 'grid') {
+                episodesList.style.display = 'none';
+                button.textContent = '📺 Episoden anzeigen';
+            } else {
+                episodesList.style.display = 'grid';
+                button.textContent = '📺 Episoden verbergen';
+            }
+        }
+        function toggleWatched(animeIndex, episodeIndex) {
+            animeList[animeIndex].episodes[episodeIndex].watched = !animeList[animeIndex].episodes[episodeIndex].watched;
+            renderAnimeList();
+        }
+        function showAddEpisodeForm(animeIndex) {
+            const form = document.getElementById(`add-episode-${animeIndex}`);
+            form.style.display = form.style.display === 'block' ? 'none' : 'block';
+        }
+        function addEpisode(animeIndex) {
+            const form = document.getElementById(`add-episode-${animeIndex}`);
+            const number = document.getElementById(`episode-number-${animeIndex}`).value;
+            const title = document.getElementById(`episode-title-${animeIndex}`).value;
+            const duration = document.getElementById(`episode-duration-${animeIndex}`).value;
+            if (!number || !title) { alert('❌ Bitte Nummer und Titel eingeben!'); return; }
+            animeList[animeIndex].episodes.push({ number: parseInt(number), title: title, duration: duration, watched: false });
+            renderAnimeList();
+            form.style.display = 'none';
+            document.getElementById(`episode-number-${animeIndex}`).value = '';
+            document.getElementById(`episode-title-${animeIndex}`).value = '';
+            document.getElementById(`episode-duration-${animeIndex}`).value = '';
+        }
+
+        // Lösch-Funktionen
+        function deleteAnime(index) {
+            if (!isLoggedIn) { alert('❌ Bitte erst einloggen!'); showLogin(); return; }
+            if (confirm('❌ Willst du diesen Anime wirklich löschen?')) { animeList.splice(index, 1); renderAnimeList(); }
+        }
+        function deleteEpisode(animeIndex, episodeIndex) {
+            if (!isLoggedIn) { alert('❌ Bitte erst einloggen!'); showLogin(); return; }
+            if (confirm('❌ Episode wirklich löschen?')) { animeList[animeIndex].episodes.splice(episodeIndex, 1); renderAnimeList(); }
+        }
+
+        // Anime Liste rendern
+        function renderAnimeList() {
+            const container = document.getElementById('animeList');
+            container.innerHTML = '';
+            animeList.forEach((anime, animeIndex) => {
+                const animeCard = document.createElement('div');
+                animeCard.className = 'anime-card';
+                let deleteButton = ''; let addEpisodeButton = '';
+                if (isLoggedIn) {
+                    deleteButton = `<button class="delete-btn" onclick="deleteAnime(${animeIndex})">🗑️ Anime löschen</button>`;
+                    addEpisodeButton = `<button class="add-episode-btn" onclick="showAddEpisodeForm(${animeIndex})">➕ Episode hinzufügen</button>`;
+                }
+                let episodesHTML = '';
+                anime.episodes.forEach((episode, episodeIndex) => {
+                    let deleteEpisodeBtn = '';
+                    if (isLoggedIn) { deleteEpisodeBtn = `<button class="delete-btn" onclick="deleteEpisode(${animeIndex}, ${episodeIndex})" style="font-size: 10px; padding: 2px 5px;">🗑️</button>`; }
+                    episodesHTML += `<div class="episode-card"><div class="episode-number">Folge ${episode.number}</div><div class="episode-title">${episode.title}</div><div class="episode-duration">⏱️ ${episode.duration || 'Unbekannt'}</div><button class="watched-btn ${episode.watched ? 'watched' : ''}" onclick="toggleWatched(${animeIndex}, ${episodeIndex})">${episode.watched ? '✅ Gesehen' : '👁️ Nicht gesehen'}</button>${deleteEpisodeBtn}</div>`;
+                });
+                animeCard.innerHTML = `<div class="anime-header"><img src="${anime.image}" class="anime-image" alt="${anime.title}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"><div class="no-image" style="display: none;">${anime.title}<br>Bild</div><div class="anime-info"><div class="anime-title">${anime.title}</div><div class="anime-details"><div class="detail-item"><strong>Mangaka:</strong> ${anime.mangaka}</div><div class="detail-item"><strong>Erscheinungsjahr:</strong> ${anime.year}</div><div class="detail-item"><strong>Genre:</strong> ${anime.genre}</div><div class="detail-item"><strong>Beschreibung:</strong> ${anime.description}</div><div class="detail-item"><strong class="rating">⭐ ${anime.rating}/10</strong></div>${deleteButton}</div></div></div><div class="episodes-section"><div class="episodes-header"><h3>📺 Episoden (${anime.episodes.length})</h3><button class="toggle-episodes" onclick="toggleEpisodes(${animeIndex})">📺 Episoden anzeigen</button>${addEpisodeButton}</div><div class="episode-form" id="add-episode-${animeIndex}"><h4>Neue Episode hinzufügen:</h4><input type="number" id="episode-number-${animeIndex}" placeholder="Folgennummer" min="1"><input type="text" id="episode-title-${animeIndex}" placeholder="Titel der Folge"><input type="text" id="episode-duration-${animeIndex}" placeholder="Dauer (z.B. 24min)"><button class="submit-btn" onclick="addEpisode(${animeIndex})">Episode hinzufügen</button></div><div class="episodes-list" id="episodes-${animeIndex}">${episodesHTML || '<p>Noch keine Episoden hinzugefügt</p>'}</div></div>`;
+                container.appendChild(animeCard);
+            });
+        }
+
+        // Suchfunktion
+        const searchBar = document.querySelector('.search-bar');
+        searchBar.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const animeCards = document.querySelectorAll('.anime-card');
+            animeCards.forEach(card => {
+                const title = card.querySelector('.anime-title').textContent.toLowerCase();
+                card.style.display = title.includes(searchTerm) ? 'block' : 'none';
+            });
+        });
+
+        // Initial Daten
+        animeList = [
+            {
+                title: "One Piece", image: "https://cdn.myanimelist.net/images/anime/6/73245.jpg", mangaka: "Eiichiro Oda", year: 1999, genre: "Abenteuer, Fantasy, Action", description: "Die Reise von Monkey D. Ruffy, der König der Piraten werden will.", rating: 9.1, episodes: [
+                    { number: 1, title: "Ich bin Ruffy! Der Mann, der Piratenkönig werden will!", duration: "24min", watched: true },
+                    { number: 2, title: "Der große Fechter erscheint! Der Piratenjäger Roronoa Zoro", duration: "24min", watched: true }
+                ]
+            }
+        ];
+        renderAnimeList();
+        hideLogin();
+    </script>
+</body>
+</html>
